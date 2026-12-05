@@ -26,7 +26,9 @@ def start_health_server():
 
 
 def main():
-    if not os.environ.get("MCP_ENDPOINT"):
+    raw_endpoints = os.environ.get("MCP_ENDPOINT", "")
+    endpoints = [ep.strip() for ep in raw_endpoints.split(",") if ep.strip()]
+    if not endpoints:
         print("[CLOUD] ERROR: MCP_ENDPOINT environment variable is not set!", file=sys.stderr, flush=True)
         sys.exit(1)
 
@@ -36,12 +38,22 @@ def main():
     t = threading.Thread(target=start_health_server, daemon=True)
     t.start()
 
+    procs = {}
+    for idx, ep in enumerate(endpoints):
+        env = os.environ.copy()
+        env["MCP_ENDPOINT"] = ep
+        print(f"[CLOUD] Starting mcp_pipe.py #{idx + 1} ...", flush=True)
+        procs[idx] = (ep, subprocess.Popen([sys.executable, "mcp_pipe.py"], env=env))
+
     while True:
-        print("[CLOUD] Starting mcp_pipe.py ...", flush=True)
-        proc = subprocess.Popen([sys.executable, "mcp_pipe.py"])
-        code = proc.wait()
-        print(f"[CLOUD] mcp_pipe.py exited with code {code}, restarting in 5s...", flush=True)
         time.sleep(5)
+        for idx, (ep, proc) in list(procs.items()):
+            code = proc.poll()
+            if code is not None:
+                print(f"[CLOUD] mcp_pipe.py #{idx + 1} exited with code {code}, restarting...", flush=True)
+                env = os.environ.copy()
+                env["MCP_ENDPOINT"] = ep
+                procs[idx] = (ep, subprocess.Popen([sys.executable, "mcp_pipe.py"], env=env))
 
 
 if __name__ == "__main__":
