@@ -41,6 +41,12 @@ def get_vnexpress_news(category: str = "home", limit: int = 10) -> dict:
     - xe: Xe
     """
     try:
+        # Chuẩn hóa và map các từ khóa tin quốc tế sang 'the-gioi'
+        cat_norm = (category or "home").strip().lower().replace("_", "-")
+        if cat_norm in ("quoc-te", "tin-quoc-te", "international", "world", "quốc tế", "tin quốc tế", "thế giới"):
+            category = "the-gioi"
+        else:
+            category = cat_norm
         # Xây dựng URL dựa trên category
         if category == "home":
             url = "https://vnexpress.net/"
