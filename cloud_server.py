@@ -13,6 +13,11 @@ class HealthHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b'{"status":"ok","service":"xiaozhi-mcp-vn"}')
 
+    def do_HEAD(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+
     def log_message(self, format, *args):
         # Suppress noisy HTTP health-check access logs
         return
